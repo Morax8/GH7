@@ -3,7 +3,7 @@ package com.example.siaga.data
 /**
  * Konfigurasi alamat backend Emergency Dispatcher.
  *
- * - VPS (dipakai sekarang): "http://116.193.191.110:3000" — jalan di mana saja
+ * - Render (dipakai sekarang): "https://gh7-be.onrender.com" — jalan di mana saja
  *                       asal HP punya internet, tidak perlu kabel/satu Wi-Fi.
  *
  * Alternatif kalau backend dijalankan di laptop sendiri:
@@ -14,5 +14,5 @@ package com.example.siaga.data
  * - Emulator Android  : "http://10.0.2.2:3000" (10.0.2.2 = localhost laptop)
  */
 object ServerConfig {
-    const val BASE_URL = "http://116.193.191.110:3000"
+    const val BASE_URL = "https://gh7-be.onrender.com"
 }
