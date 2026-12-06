@@ -90,10 +90,10 @@ async function handleEmergencyMessage(socket, text) {
             console.log(`🏥 [${userId}] CRITICAL and location exists, finding hospital...`);
             console.log(`📍 [${userId}] Location:`, session.location);
             
+            // Pencarian dibatasi per wilayah Jabodetabek (lihat config/regions.js)
             const hospital = await findNearestHospital(
-                session.location.latitude,   
-                session.location.longitude,  
-                session.district             
+                session.location.latitude,
+                session.location.longitude
             );
             
             if (hospital) {
@@ -131,7 +131,19 @@ async function handleEmergencyMessage(socket, text) {
                 console.log(`✅ [${userId}] ai-response with hospital emitted!`);
                 return; 
             } else {
-                console.log(`⚠️ [${userId}] No hospital found!`);
+                // Di luar Jabodetabek atau tidak ada RS terdaftar dalam radius
+                // wilayahnya: jangan diam saja, arahkan user ke 119 (PSC).
+                // Sengaja TIDAK auto-dial supaya 119 asli tidak tertelepon saat testing.
+                console.log(`⚠️ [${userId}] No hospital in range!`);
+                const speech = `${aiResponse.instruction} ` +
+                    `Tidak ada rumah sakit terdaftar di sekitar lokasi Anda. Segera telepon 119.`;
+                startSynthesis(speech);
+                socket.emit('ai-response', {
+                    ...aiResponse,
+                    instruction: speech,
+                    speech: speech
+                });
+                return;
             }
         }
         

@@ -23,7 +23,10 @@ CREATE TABLE IF NOT EXISTS hospitals (
 -- Kosongkan dulu biar tidak dobel kalau di-run ulang
 TRUNCATE hospitals RESTART IDENTITY;
 
--- Data RS sekitar Gading Serpong / Tangerang.
+-- Data RS Jabodetabek. Wilayah tiap RS (Jakarta, Tangerang Raya, Bekasi,
+-- Depok, Bogor) dihitung otomatis dari koordinat oleh src/config/regions.js,
+-- jadi tidak perlu kolom tambahan. Harus sama dengan FALLBACK_HOSPITALS
+-- di src/models/hospitalModel.js.
 -- Catatan: nomor di sini nomor RS asli, TAPI saat kondisi kritis aplikasi
 -- menelepon DEMO_PHONE di emergencyController.js, bukan nomor ini — supaya
 -- RS beneran tidak tertelepon saat testing.
@@ -33,7 +36,23 @@ INSERT INTO hospitals (name, phone, address, latitude, longitude, district, is_a
 ('Siloam Hospitals Kelapa Dua', '021-80639900', 'Jl. Kelapa Dua Raya No.1001, Kelapa Dua, Tangerang', -6.2238, 106.6142, 'Kelapa Dua', TRUE),
 ('Eka Hospital BSD', '021-25655555', 'Central Business District Lot IX, BSD City, Tangerang Selatan', -6.3009, 106.6683, 'BSD', TRUE),
 ('Omni Hospital Alam Sutera', '021-29779999', 'Jl. Alam Sutera Boulevard No.Kav. 25, Tangerang Selatan', -6.2246, 106.6539, 'Alam Sutera', TRUE),
-('RSUD Kabupaten Tangerang', '021-5523333', 'Jl. Jend. Ahmad Yani No.9, Tangerang', -6.1767, 106.6303, 'Tangerang', TRUE);
+('RSUD Kabupaten Tangerang', '021-5523333', 'Jl. Jend. Ahmad Yani No.9, Tangerang', -6.1767, 106.6303, 'Tangerang', TRUE),
+-- Jakarta
+('RSUPN Dr. Cipto Mangunkusumo', '021-1500135', 'Jl. Diponegoro No.71, Kenari, Senen, Jakarta Pusat', -6.1975, 106.8475, 'Jakarta Pusat', TRUE),
+('RSUP Fatmawati', '021-7501524', 'Jl. RS Fatmawati Raya, Cilandak, Jakarta Selatan', -6.2925, 106.7928, 'Jakarta Selatan', TRUE),
+('RSUP Persahabatan', '021-4891708', 'Jl. Persahabatan Raya No.1, Rawamangun, Jakarta Timur', -6.2047, 106.8869, 'Jakarta Timur', TRUE),
+('RSUD Cengkareng', '021-54372874', 'Jl. Kamal Raya, Cengkareng, Jakarta Barat', -6.1400, 106.7340, 'Jakarta Barat', TRUE),
+('RSUD Koja', '021-43938478', 'Jl. Deli No.4, Koja, Jakarta Utara', -6.1105, 106.9105, 'Jakarta Utara', TRUE),
+-- Bekasi
+('RSUD dr. Chasbullah Abdulmadjid', '021-8841005', 'Jl. Pramuka No.55, Bekasi Selatan, Kota Bekasi', -6.2470, 106.9935, 'Bekasi Selatan', TRUE),
+('Mitra Keluarga Bekasi Barat', '021-8853333', 'Jl. Ahmad Yani, Bekasi Barat, Kota Bekasi', -6.2265, 106.9990, 'Bekasi Barat', TRUE),
+('RSUD Kabupaten Bekasi', '021-88370444', 'Jl. Raya Teuku Umar No.202, Cibitung, Kab. Bekasi', -6.2645, 107.0920, 'Cibitung', TRUE),
+-- Depok
+('RS Universitas Indonesia', '021-50829292', 'Jl. Prof. Dr. Bahder Djohan, Kampus UI, Depok', -6.3700, 106.8310, 'Beji', TRUE),
+('RSUD Kota Depok', '021-29266100', 'Jl. Raya Muchtar No.99, Sawangan, Depok', -6.4010, 106.7690, 'Sawangan', TRUE),
+-- Bogor
+('RS PMI Bogor', '0251-8324080', 'Jl. Pajajaran No.80, Bogor Tengah, Kota Bogor', -6.5945, 106.8065, 'Bogor Tengah', TRUE),
+('RSUD Cibinong', '021-8763302', 'Jl. KSR Dadi Kusmayadi No.27, Cibinong, Kab. Bogor', -6.4820, 106.8460, 'Cibinong', TRUE);
 
 SELECT COUNT(*) AS total_rs FROM hospitals;
 
