@@ -67,6 +67,22 @@ async function loadHospitals() {
     }
 }
 
+// Semua RS dalam radius wilayah lokasi user, urut dari yang terdekat.
+// Di luar Jabodetabek -> daftar kosong.
+function hospitalsInRange(hospitals, lat, lng) {
+    const region = detectRegion(lat, lng);
+    if (!region) return [];
+
+    const maxRadiusKm = REGIONS[region].maxRadiusKm;
+    return hospitals
+        .map((h) => ({
+            ...h,
+            distance_km: haversineKm(lat, lng, Number(h.latitude), Number(h.longitude)),
+        }))
+        .filter((h) => h.distance_km <= maxRadiusKm)
+        .sort((x, y) => x.distance_km - y.distance_km);
+}
+
 // Pilih RS terdekat sesuai wilayah lokasi kejadian.
 //   1. RS di wilayah yang sama, dalam radius wilayah itu.
 //   2. Kalau tidak ada (mis. kejadian di perbatasan): RS wilayah mana pun
@@ -74,17 +90,7 @@ async function loadHospitals() {
 //   3. Kalau tetap tidak ada, atau kejadian di luar Jabodetabek: null.
 function pickNearest(hospitals, lat, lng) {
     const region = detectRegion(lat, lng);
-    if (!region) return null;
-
-    const maxRadiusKm = REGIONS[region].maxRadiusKm;
-    const inRange = hospitals
-        .map((h) => ({
-            ...h,
-            distance_km: haversineKm(lat, lng, Number(h.latitude), Number(h.longitude)),
-        }))
-        .filter((h) => h.distance_km <= maxRadiusKm)
-        .sort((x, y) => x.distance_km - y.distance_km);
-
+    const inRange = hospitalsInRange(hospitals, lat, lng);
     const best = inRange.find((h) => h.region === region) || inRange[0];
     return best ? { ...best, incident_region: region } : null;
 }
@@ -109,4 +115,9 @@ async function getAllHospitals() {
     return loadHospitals();
 }
 
-module.exports = { findNearestHospital, getAllHospitals, pickNearest, FALLBACK_HOSPITALS };
+// FUNGSI AMBIL RS DI SEKITAR USER (halaman Faskes)
+async function getNearbyHospitals(lat, lng) {
+    return hospitalsInRange(await loadHospitals(), lat, lng);
+}
+
+module.exports = { findNearestHospital, getAllHospitals, getNearbyHospitals, pickNearest, FALLBACK_HOSPITALS };

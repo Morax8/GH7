@@ -1,7 +1,10 @@
 // FILE: src/routes/api.js (Route HTTP untuk Testing)
 
 const express = require("express");
-const { getAllHospitals } = require("../models/hospitalModel");
+const {
+  getAllHospitals,
+  getNearbyHospitals,
+} = require("../models/hospitalModel");
 const { createIncident, listIncidents } = require("../models/incidentModel");
 const { analyzeEmergency } = require("../services/aiService");
 
@@ -39,10 +42,21 @@ router.post("/test-gemini", async (req, res) => {
 
 // ENDPOINT 3: LIST SEMUA RUMAH SAKIT
 
-// GET /api/hospitals - Buat liat semua RS di database
+// GET /api/hospitals              -> semua RS di database
+// GET /api/hospitals?lat=..&lng=.. -> hanya RS dalam radius lokasi itu
 router.get("/hospitals", async (req, res) => {
   try {
-    const hospitals = await getAllHospitals();
+    const { lat, lng } = req.query;
+    const hasLocation = lat !== undefined || lng !== undefined;
+    const latitude = parseFloat(lat);
+    const longitude = parseFloat(lng);
+    if (hasLocation && !(Number.isFinite(latitude) && Number.isFinite(longitude))) {
+      return res.status(400).json({ error: "lat dan lng harus angka" });
+    }
+
+    const hospitals = hasLocation
+      ? await getNearbyHospitals(latitude, longitude)
+      : await getAllHospitals();
     res.json({
       total: hospitals.length,
       data: hospitals,
