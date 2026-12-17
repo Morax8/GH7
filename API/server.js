@@ -29,8 +29,10 @@
     const apiRoutes = require('./src/routes/api');
     const { 
         handleEmergencyMessage, 
-        handleUserLocation 
+        handleUserLocation,
+        userSessions
     } = require('./src/controllers/emergencyController');
+    const { ensureIncidentSchema } = require('./src/models/incidentModel');
     
     // INIT APP (Setup Server)
     
@@ -61,10 +63,8 @@
             status: 'running',
             endpoints: {
                 health: 'GET /api/health',
-                test: 'POST /api/test-gemini',
                 hospitals: 'GET /api/hospitals',
-                incidents: 'POST /api/incidents, GET /api/incidents?device_id=...',
-                models: 'GET /api/models'
+                incidents: 'POST|GET|DELETE /api/incidents (Authorization: Bearer <token instalasi>)'
             },
             socket: {
                 events: {
@@ -81,8 +81,9 @@
         console.log(`✅ User connected: ${socket.id}`);
         
         // --- EVENT 1: Nerima pesan darurat dari user ---
-        socket.on('user-message', async (text) => {
-            await handleEmergencyMessage(socket, text);
+        // Payload: string (APK lama) atau { text, forSelf, medicalProfile }.
+        socket.on('user-message', async (payload) => {
+            await handleEmergencyMessage(socket, payload);
         });
         
         // --- EVENT 2: Nerima lokasi dari user ---
@@ -93,20 +94,30 @@
         
         // --- EVENT 3: User disconnect ---
         socket.on('disconnect', () => {
+            // Sesi berisi riwayat percakapan & lokasi: jangan disimpan lebih
+            // lama dari koneksinya. Reconnect selalu dapat socket.id baru.
+            userSessions.delete(socket.id);
             console.log(`❌ User disconnected: ${socket.id}`);
         });
     });
     
     // START SERVER
     
-    const PORT = process.env.PORT;
+    // Default 3000 supaya tetap jalan tanpa .env (kalau tidak, log jadi localhost:undefined)
+const PORT = process.env.PORT || 3000;
     
     // Jalankan server
     server.listen(PORT, async () => {
         console.log(`\n🚀 Server jalan di http://localhost:${PORT}`);
         console.log(`📋 Model yang digunakan: ${AVAILABLE_MODELS.join(', ')}`);
         
-        await connectDB();
+        if (await connectDB()) {
+            try {
+                await ensureIncidentSchema();
+            } catch (error) {
+                console.error('❌ Migrasi skema incidents gagal:', error.message);
+            }
+        }
 
         // Buka koneksi TTS lebih awal biar suara pertama gak kena delay handshake
         await require('./src/services/ttsService').prewarm();

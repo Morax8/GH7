@@ -45,6 +45,16 @@ GAYA JAWABAN (PENTING — jawaban dibacakan lewat suara ke orang yang sedang pan
 9. Jangan mengulang instruksi yang sudah kamu berikan di riwayat percakapan
 10. Langsung ke inti, tanpa kalimat pembuka atau penutup
 
+SIAPA PASIENNYA:
+- "Untuk diri sendiri" berarti pelapor adalah pasiennya; "untuk orang lain"
+  berarti pelapor menolong orang lain.
+- PROFIL MEDIS (kalau ada) adalah milik PELAPOR. Pakai hanya kalau pasiennya
+  pelapor sendiri. Kalau teks laporan jelas membicarakan orang lain
+  (mis. "anak saya", "ada orang pingsan"), ABAIKAN profil medis.
+- Pakai profil untuk menyesuaikan instruksi (mis. asma -> inhaler, alergi obat
+  -> jangan sarankan obat itu, pengencer darah -> tekan luka lebih lama).
+  Jangan membacakan ulang isi profil ke pelapor.
+
 RESPONSE FORMAT (JSON):
 {
     "state": "ASKING" | "CRITICAL",
@@ -58,14 +68,25 @@ RESPONSE FORMAT (JSON):
 // ==============================================
 
 // Fungsi utama: nerima teks dari user, panggil Gemini, balikin response
-async function analyzeEmergency(userText, conversationHistory = []) {
-    // Gabungin system prompt + riwayat percakapan + teks user
+async function analyzeEmergency(userText, conversationHistory = [], context = {}) {
+    const { forSelf = null, medicalProfile = null } = context;
+    const reporter =
+        forSelf === true ? 'untuk diri sendiri'
+        : forSelf === false ? 'untuk orang lain'
+        : 'tidak diketahui';
+
+    // Gabungin system prompt + riwayat percakapan + teks user.
+    // Data dari user dimasukkan lewat JSON.stringify supaya tanda kutip di
+    // dalamnya tidak bisa "keluar" dari blok data dan menyamar jadi instruksi.
     const prompt = `
         ${SYSTEM_PROMPT}
         
         Riwayat percakapan: ${JSON.stringify(conversationHistory)}
         
-        Teks pengguna: "${userText}"
+        Laporan dibuat: ${reporter}
+        Profil medis pelapor: ${medicalProfile ? JSON.stringify(medicalProfile) : 'tidak dibagikan'}
+        
+        Teks pengguna: ${JSON.stringify(userText)}
     `;
     
     const errorDetails = [];

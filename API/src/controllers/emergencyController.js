@@ -29,13 +29,44 @@ const userSessions = new Map();
 // FUNGSI HANDLE PESAN DARURAT
 // ==============================================
 
-/** vvgh    
- * @param {Object} socket - Objek socket.io untuk komunikasi real-time
- * @param {string} text - Teks pesan dari user (hasil STT atau ketikan)
+/** Batas panjang ringkasan profil medis dari app (cukup untuk daftar kondisi). */
+const MAX_MEDICAL_PROFILE_CHARS = 600;
+
+/**
+ * Normalisasi payload "user-message".
+ * - APK lama mengirim string mentah.
+ * - APK baru mengirim { text, forSelf, medicalProfile }.
+ * medicalProfile hanya dipakai kalau laporan untuk diri sendiri.
  */
-async function handleEmergencyMessage(socket, text) {
+function parseUserMessage(payload) {
+    if (typeof payload === 'string') {
+        return { text: payload, forSelf: null, medicalProfile: null };
+    }
+    if (!payload || typeof payload !== 'object' || typeof payload.text !== 'string') {
+        return { text: '', forSelf: null, medicalProfile: null };
+    }
+    const forSelf = typeof payload.forSelf === 'boolean' ? payload.forSelf : null;
+    let medicalProfile = null;
+    if (forSelf === true && typeof payload.medicalProfile === 'string') {
+        medicalProfile = payload.medicalProfile.trim().slice(0, MAX_MEDICAL_PROFILE_CHARS) || null;
+    }
+    return { text: payload.text, forSelf, medicalProfile };
+}
+
+/**
+ * @param {Object} socket - Objek socket.io untuk komunikasi real-time
+ * @param {string|Object} payload - Teks laporan, atau { text, forSelf, medicalProfile }
+ */
+async function handleEmergencyMessage(socket, payload) {
     // get userId
     const userId = socket.id;
+    // Profil medis SENGAJA tidak pernah di-log dan tidak disimpan di riwayat
+    // sesi maupun database: hanya ikut ke prompt untuk pesan ini.
+    const { text, forSelf, medicalProfile } = parseUserMessage(payload);
+    if (!text.trim()) {
+        socket.emit('error', { message: 'Laporan kosong. Silakan ulangi.' });
+        return;
+    }
 
     // for debugging jdi gw buat console log di terminal
     console.log(`🔄 [${userId}] START handleEmergencyMessage`);
@@ -59,7 +90,7 @@ async function handleEmergencyMessage(socket, text) {
     // Call Gemini AI 
         console.log(`🤖 [${userId}] Calling analyzeEmergency...`);
         
-        const aiResponse = await analyzeEmergency(text, session.history);
+        const aiResponse = await analyzeEmergency(text, session.history, { forSelf, medicalProfile });
         
         console.log(`✅ [${userId}] analyzeEmergency success!`);
         console.log(`📦 [${userId}] AI Response:`, JSON.stringify(aiResponse, null, 2));
@@ -217,5 +248,6 @@ async function handleUserLocation(socket, locationData) {
 module.exports = { 
     handleEmergencyMessage,   
     handleUserLocation,       
-    userSessions              
+    userSessions,
+    parseUserMessage
 };
